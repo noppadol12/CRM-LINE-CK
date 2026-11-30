@@ -26,6 +26,18 @@ const CustomerSchema = z
     email: optional(160).refine((v) => !v || z.email().safeParse(v).success, "อีเมลไม่ถูกต้อง"),
     company: optional(160),
     address: optional(500),
+    taxId: z
+      .string()
+      .transform((v) => v.replace(/[\s-]/g, "") || null)
+      .nullable()
+      .optional()
+      .refine((v) => !v || /^\d{13}$/.test(v), "เลขผู้เสียภาษีต้องมี 13 หลัก"),
+    branch: z
+      .string()
+      .trim()
+      .transform((v) => (v ? v.replace(/\D/g, "").padStart(5, "0").slice(-5) : null))
+      .nullable()
+      .optional(),
   })
   .refine((v) => v.fullName || v.lineName || v.phone, {
     message: "กรอกชื่อหรือเบอร์โทรอย่างน้อยหนึ่งช่อง",
@@ -46,6 +58,8 @@ function readForm(formData: FormData) {
     email: get("email"),
     company: get("company"),
     address: get("address"),
+    taxId: get("taxId"),
+    branch: get("branch"),
   };
 }
 
@@ -56,6 +70,11 @@ function fieldErrors(error: z.ZodError) {
     out[key] ??= issue.message;
   }
   return out;
+}
+
+/** ไม่มีเลขภาษี = ไม่มีสาขา · มีเลขภาษีแต่ไม่ระบุสาขา = สำนักงานใหญ่ */
+function withBranch<T extends { taxId?: string | null; branch?: string | null }>(d: T): T {
+  return { ...d, branch: d.taxId ? (d.branch ?? "00000") : null };
 }
 
 async function phoneTaken(phone: string | null, exceptId?: string) {
@@ -71,7 +90,7 @@ export async function createCustomer(_prev: CustomerFormState, formData: FormDat
   const parsed = CustomerSchema.safeParse(readForm(formData));
   if (!parsed.success) return { ok: false, error: "กรุณาตรวจสอบข้อมูล", fieldErrors: fieldErrors(parsed.error) };
 
-  const data = { ...parsed.data, phone: normalizePhone(parsed.data.phone) };
+  const data = withBranch({ ...parsed.data, phone: normalizePhone(parsed.data.phone) });
   const dup = await phoneTaken(data.phone);
   if (dup) {
     return {
@@ -91,7 +110,7 @@ export async function updateCustomer(id: string, _prev: CustomerFormState, formD
   const parsed = CustomerSchema.safeParse(readForm(formData));
   if (!parsed.success) return { ok: false, error: "กรุณาตรวจสอบข้อมูล", fieldErrors: fieldErrors(parsed.error) };
 
-  const data = { ...parsed.data, phone: normalizePhone(parsed.data.phone) };
+  const data = withBranch({ ...parsed.data, phone: normalizePhone(parsed.data.phone) });
   const dup = await phoneTaken(data.phone, id);
   if (dup) {
     return { ok: false, error: "เบอร์นี้มีในระบบแล้ว", fieldErrors: { phone: `ซ้ำกับ ${dup.fullName || dup.lineName}` } };

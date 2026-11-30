@@ -88,6 +88,8 @@ model Customer {
   email    String?
   company  String?
   address  String?
+  taxId    String? // เลขประจำตัวผู้เสียภาษี 13 หลัก (บริษัท/ร้าน)
+  branch   String? // สาขาตามทะเบียน "00000" = สำนักงานใหญ่
 
   followStatus FollowStatus @default(UNKNOWN)
   followedAt   DateTime?
@@ -130,6 +132,7 @@ model Customer {
   favoritedBy FavoriteCustomer[]
 
   @@index([phone])
+  @@index([taxId])
   @@index([province])
   @@index([paymentTerm])
   @@index([carrierId])

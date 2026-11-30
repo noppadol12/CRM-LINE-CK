@@ -44,6 +44,7 @@ function buildWhere(f: CustomerFilters): Prisma.CustomerWhereInput {
     ];
     const digits = f.q.replace(/\D/g, "");
     if (digits.length >= 3) or.push({ phone: { contains: digits } });
+    if (digits.length >= 5) or.push({ taxId: { startsWith: digits } });
     and.push({ OR: or });
   }
   if (f.tag) and.push({ tags: { some: { tagId: f.tag } } });

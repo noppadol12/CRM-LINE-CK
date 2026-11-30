@@ -25,6 +25,7 @@ import { baht, isClosedStage } from "@/lib/deal-stages";
 import { WithStages } from "@/components/deals/with-stages";
 import { CustomerDeals } from "@/components/deals/customer-deals";
 import { displayName, formatDate, formatPhone, timeAgo } from "@/lib/format";
+import { branchLabel } from "@/lib/company-lookup";
 import { canManage } from "@/lib/permissions";
 import { initials, thNumber } from "@/lib/utils";
 import { CopyButton } from "@/components/copy-button";
@@ -117,6 +118,8 @@ export async function CustomerDetailView({ params }: { params: PageProps<"/custo
                 email: c.email,
                 company: c.company,
                 address: c.address,
+                taxId: c.taxId,
+                branch: c.branch,
                 hasLine: Boolean(c.lineUserId),
               }}
               name={name}
@@ -165,7 +168,16 @@ export async function CustomerDetailView({ params }: { params: PageProps<"/custo
                 ) : null}
               </InfoRow>
               <InfoRow icon={Building2} label="บริษัท / ร้าน">
-                {c.company}
+                {c.company ? (
+                  <>
+                    {c.company}
+                    {c.taxId && (
+                      <span className="block text-xs text-muted-foreground tabular-nums">
+                        เลขภาษี {c.taxId} · {branchLabel(c.branch) ?? "สำนักงานใหญ่"}
+                      </span>
+                    )}
+                  </>
+                ) : null}
               </InfoRow>
               <InfoRow icon={MapPin} label="ที่อยู่จัดส่ง">
                 {c.address ? <span className="whitespace-pre-line">{c.address}</span> : null}

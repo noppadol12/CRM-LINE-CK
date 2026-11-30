@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatPhone } from "@/lib/format";
+import { CompanyFields } from "./company-fields";
 
 export type CustomerFormValues = {
   id?: string;
@@ -28,6 +29,8 @@ export type CustomerFormValues = {
   email?: string | null;
   company?: string | null;
   address?: string | null;
+  taxId?: string | null;
+  branch?: string | null;
   hasLine?: boolean;
 };
 
@@ -95,6 +98,7 @@ function CustomerForm({ customer, onDone }: { customer?: CustomerFormValues; onD
   const action = isEdit ? updateCustomer.bind(null, customer!.id!) : createCustomer;
   const [state, formAction, pending] = useActionState<CustomerFormState, FormData>(action, undefined);
   const fe = state && !state.ok ? state.fieldErrors : undefined;
+  const [address, setAddress] = useState(customer?.address ?? "");
 
   const handled = useRef<CustomerFormState>(undefined);
   useEffect(() => {
@@ -142,14 +146,16 @@ function CustomerForm({ customer, onDone }: { customer?: CustomerFormValues; onD
           <Field id="email" label="อีเมล" error={fe?.email}>
             <Input id="email" name="email" type="email" defaultValue={customer?.email ?? ""} aria-invalid={!!fe?.email} />
           </Field>
-          <div className="sm:col-span-2">
-            <Field id="company" label="บริษัท / ร้าน" error={fe?.company}>
-              <Input id="company" name="company" defaultValue={customer?.company ?? ""} />
-            </Field>
-          </div>
+          <CompanyFields
+            customerId={customer?.id}
+            initial={{ company: customer?.company, taxId: customer?.taxId, branch: customer?.branch }}
+            address={address}
+            onAddress={setAddress}
+            error={{ company: fe?.company, taxId: fe?.taxId }}
+          />
           <div className="sm:col-span-2">
             <Field id="address" label="ที่อยู่จัดส่ง" error={fe?.address}>
-              <Textarea id="address" name="address" rows={3} defaultValue={customer?.address ?? ""} />
+              <Textarea id="address" name="address" rows={3} value={address} onChange={(e) => setAddress(e.target.value)} />
             </Field>
           </div>
 
