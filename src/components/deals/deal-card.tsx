@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { AlarmClock, ArrowRightLeft, Hourglass, CalendarClock, FileText, MessagesSquare, MoreHorizontal, Pencil, Trash2, Truck } from "lucide-react";
+import { AlarmClock, ArrowRightLeft, Hourglass, CalendarClock, FileText, MessagesSquare, MoreHorizontal, Pencil, Search, Trash2, Truck } from "lucide-react";
 import { ShipmentDialog } from "@/components/shipping/shipment-dialog";
 import { TaskDialog } from "@/components/tasks/task-dialog";
 import { toast } from "sonner";
@@ -112,6 +112,70 @@ export function StaleBadge({ stage, since }: { stage: string; since: Date }) {
   );
 }
 
+const norm = (s: string) => s.toLowerCase().replace(/[\s/,._-]+/g, "");
+
+/** รายการ "ย้ายไป" พร้อมช่องค้นหา — ขั้นเยอะก็หาเจอเร็ว ไม่ล้นจอ */
+function StagePicker({
+  stages,
+  current,
+  onPick,
+}: {
+  stages: { id: string; name: string; color: string }[];
+  current: string;
+  onPick: (id: string) => void;
+}) {
+  const [q, setQ] = useState("");
+  const others = stages.filter((s) => s.id !== current);
+  const shown = q.trim() ? others.filter((s) => norm(s.name).includes(norm(q))) : others;
+  const searchable = others.length > 6;
+  return (
+    <>
+      <DropdownMenuLabel className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <ArrowRightLeft className="size-3" /> ย้ายไป
+      </DropdownMenuLabel>
+      {searchable && (
+        <div className="sticky -top-1 z-10 -mx-1 bg-popover px-2 pb-1.5">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="ค้นหาขั้นตอน…"
+              aria-label="ค้นหาขั้นตอนที่จะย้ายไป"
+              className="h-9 w-full rounded-md border bg-background pr-2 pl-8 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:h-8 sm:text-sm"
+              onKeyDown={(e) => {
+                // ให้พิมพ์ได้ — ไม่ให้เมนูแย่งปุ่มไปทำ typeahead
+                if (e.key === "Enter" && shown[0]) {
+                  e.preventDefault();
+                  onPick(shown[0].id);
+                  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+                  return;
+                }
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  const menu = e.currentTarget.closest("[role=menu]");
+                  const items = [...(menu?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+                  items.find((el) => e.currentTarget.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)?.focus();
+                  return;
+                }
+                if (e.key !== "Escape") e.stopPropagation();
+              }}
+            />
+          </div>
+        </div>
+      )}
+      {shown.map((s) => (
+        <DropdownMenuItem key={s.id} onSelect={() => onPick(s.id)}>
+          <span className={cn("size-2 shrink-0 rounded-full", stageStyle(s.color).dot)} />
+          <span className="min-w-0 flex-1">{s.name}</span>
+        </DropdownMenuItem>
+      ))}
+      {shown.length === 0 && <p className="px-2.5 py-2 text-sm text-muted-foreground">ไม่พบขั้นตอน &quot;{q}&quot;</p>}
+    </>
+  );
+}
+
 export function DealCard({
   deal,
   owners,
@@ -166,7 +230,7 @@ export function DealCard({
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuItem onSelect={() => setEditOpen(true)}>
               <Pencil />
               แก้ไข
@@ -188,17 +252,7 @@ export function DealCard({
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ArrowRightLeft className="size-3" /> ย้ายไป
-            </DropdownMenuLabel>
-            {stages
-              .filter((s) => s.id !== deal.stage)
-              .map((s) => (
-                <DropdownMenuItem key={s.id} onSelect={() => (s.id === LOST ? setLostOpen(true) : void move(s.id))}>
-                  <span className={cn("size-2 rounded-full", stageStyle(s.color).dot)} />
-                  {s.name}
-                </DropdownMenuItem>
-              ))}
+            <StagePicker stages={stages} current={deal.stage} onPick={(id) => (id === LOST ? setLostOpen(true) : void move(id))} />
             {canManage && (
               <>
                 <DropdownMenuSeparator />

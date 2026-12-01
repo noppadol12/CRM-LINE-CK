@@ -11,6 +11,7 @@ const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 function DropdownMenuContent({
   className,
   sideOffset = 6,
+  collisionPadding = 8,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -18,8 +19,10 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
-          "ck-pop z-50 min-w-[10rem] overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-md",
+          // ไม่ล้นจอ: สูงไม่เกินพื้นที่ที่เหลือ แล้วเลื่อนในเมนูแทน
+          "ck-pop z-50 max-h-[min(var(--radix-dropdown-menu-content-available-height),32rem)] min-w-[10rem] overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg border bg-popover p-1 text-popover-foreground shadow-md",
           className,
         )}
         {...props}
