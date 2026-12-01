@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { bangkokDayKey } from "@/lib/deal-stages";
 import { encodeLabels, LABEL_CARRIERS, LABEL_LAYOUTS, MAX_BOXES, type LabelCarrierKey, type LabelLayout } from "@/lib/labels";
+import { openPrintPage } from "@/lib/open-print";
 import { parseRecipient, splitRecipients } from "@/lib/parse-recipient";
 import { cn } from "@/lib/utils";
 
@@ -193,7 +194,7 @@ export function ManualLabelDialog({ trigger }: { trigger: ReactNode }) {
     const date = bangkokDayKey(new Date());
     const data = encodeLabels(list.map((r, i) => ({ ...parsed[i], carrier: r.carrier, boxes: r.boxes, date })));
     const url = `/print/labels?layout=${layout}&d=${data}`;
-    if (!window.open(url, "_blank")) router.push(url);
+    openPrintPage(url, router.push);
   };
 
   return (

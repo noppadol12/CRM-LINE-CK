@@ -3,6 +3,7 @@
 import { startTransition, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { openPrintPage } from "@/lib/open-print";
 import { MoreHorizontal, PackageCheck, Pencil, Printer, Search, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { deleteShipment } from "@/actions/shipping";
@@ -51,7 +52,7 @@ export function ShipmentsTable({
     try {
       layout = localStorage.getItem("ck-label-layout") === "2" ? "2" : "4";
     } catch {}
-    window.open(`/print/labels?layout=${layout}&s=${pickedVisible.join(",")}`, "_blank");
+    openPrintPage(`/print/labels?layout=${layout}&s=${pickedVisible.join(",")}`, router.push);
   };
 
   const setParam = (k: string, v: string | null) => {

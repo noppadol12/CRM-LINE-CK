@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { bangkokDayKey } from "@/lib/deal-stages";
+import { isStandaloneApp } from "@/lib/open-print";
 import { encodeLabels, LABEL_CARRIERS, LABEL_LAYOUTS, MAX_BOXES, type LabelCarrierKey, type LabelLayout } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -61,15 +62,17 @@ function Form({ customerId, d, onDone }: { customerId: string; d: Defaults; onDo
         date: bangkokDayKey(d.shippedAt ?? new Date()),
       },
     ]);
+    const url = `/print/labels?layout=${layout}&d=${data}`;
     // เปิดแท็บใหม่ทันทีจากการกด (กันเบราว์เซอร์บล็อกป๊อปอัป) แล้วค่อยบันทึกที่อยู่
-    const win = window.open(`/print/labels?layout=${layout}&d=${data}`, "_blank");
-    if (!win) router.push(`/print/labels?layout=${layout}&d=${data}`);
+    // แอปหน้าจอโฮม: บันทึกให้เสร็จก่อนแล้วค่อยไปหน้าพิมพ์ในหน้าเดิม
+    const inPlace = isStandaloneApp() || !window.open(url, "_blank");
     start(async () => {
       if (remember && changed) {
         const r = await saveRecipient(customerId, { fullName: name, company, phone, address });
         if (!r.ok) toast.error(r.error);
       }
       onDone();
+      if (inPlace) router.push(url);
     });
   };
 
