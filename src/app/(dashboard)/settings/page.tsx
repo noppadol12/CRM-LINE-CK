@@ -8,23 +8,18 @@ import { listTags } from "@/lib/customers";
 import { canManage } from "@/lib/permissions";
 import { LineConnection } from "./line-connection";
 import { PasswordForm } from "./password-form";
-import { QuickRepliesManager } from "./quick-replies-manager";
-import { listQuickReplies } from "@/lib/quick-replies";
 import { TagsManager } from "./tags-manager";
 import { DemoData } from "./demo-data";
 import { DeviceSettings } from "./device-settings";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Download } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Download, MessageSquareReply } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DriveResultToast } from "./drive-actions";
 import { DriveStorage } from "./drive-storage";
 import { DatabaseUsage } from "./database-usage";
 import { SenderSettings } from "./sender-settings";
 import { getSender } from "@/lib/sender";
-import { getBankAccount, getContactCard, getQuoteCard } from "@/lib/bank-reply";
-import { QuoteSettings } from "./quote-settings";
-import { ContactSettings } from "./contact-settings";
-import { BankSettings } from "./bank-settings";
 import { TeamManager } from "./team-manager";
 import { StagesManager } from "./stages-manager";
 import { listStages } from "@/lib/stages";
@@ -37,12 +32,23 @@ export const metadata: Metadata = { title: "ตั้งค่า · CK CRM" };
 export default function SettingsPage() {
   return (
     <>
-      <PageHeader title="ตั้งค่า" description="ทีมงาน ข้อความสำเร็จรูป แท็ก การเชื่อมต่อ LINE OA / Google Drive และบัญชีของคุณ" />
+      <PageHeader title="ตั้งค่า" description="ทีมงาน ขั้นตอนดีล แท็ก การเชื่อมต่อ LINE OA / Google Drive และบัญชีของคุณ" />
       <Suspense fallback={null}>
         <DriveResultToast />
       </Suspense>
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-6 lg:col-span-3">
+          <Link
+            href="/replies"
+            className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm transition-colors hover:bg-accent"
+          >
+            <MessageSquareReply className="size-5 shrink-0 text-primary" />
+            <span className="min-w-0 flex-1">
+              <span className="font-medium">ข้อความตอบกลับ</span>
+              <span className="block text-muted-foreground">ข้อความสำเร็จรูป · ตอบอัตโนมัติใน LINE (เลขบัญชี โทรติดต่อ ใบเสนอราคา) · จำนวนข้อความที่ใช้</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+          </Link>
           <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>
             <TeamSection />
           </Suspense>
@@ -51,18 +57,6 @@ export default function SettingsPage() {
           </Suspense>
           <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
             <SenderSection />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
-            <BankSection />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
-            <ContactSection />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
-            <QuoteSection />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
-            <QuickRepliesSection />
           </Suspense>
           <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
             <TagsSection />
@@ -140,51 +134,6 @@ async function SenderSection() {
   );
 }
 
-async function BankSection() {
-  const [user, account] = await Promise.all([getCurrentUser(), getBankAccount()]);
-  return (
-    <Card id="bank" className="scroll-mt-24">
-      <CardHeader>
-        <CardTitle>บัญชีรับโอน (ตอบอัตโนมัติใน LINE)</CardTitle>
-        <CardDescription>เลขบัญชีที่ส่งให้ลูกค้าเมื่อกดเมนู &quot;เลขบัญชีโอนเงิน&quot; ใน LINE OA</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <BankSettings key={JSON.stringify(account)} account={account} canEdit={canManage(user)} />
-      </CardContent>
-    </Card>
-  );
-}
-
-async function ContactSection() {
-  const [user, card] = await Promise.all([getCurrentUser(), getContactCard()]);
-  return (
-    <Card id="contact" className="scroll-mt-24">
-      <CardHeader>
-        <CardTitle>ปุ่มโทรติดต่อ (ตอบอัตโนมัติใน LINE)</CardTitle>
-        <CardDescription>การ์ดที่ส่งให้ลูกค้าเมื่อกดเมนู &quot;ติดต่อฝ่ายขาย/วิศวกร&quot; ใน LINE OA</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ContactSettings key={JSON.stringify(card)} card={card} canEdit={canManage(user)} />
-      </CardContent>
-    </Card>
-  );
-}
-
-async function QuoteSection() {
-  const [user, card] = await Promise.all([getCurrentUser(), getQuoteCard()]);
-  return (
-    <Card id="quote" className="scroll-mt-24">
-      <CardHeader>
-        <CardTitle>การ์ดขอใบเสนอราคา (ตอบอัตโนมัติใน LINE)</CardTitle>
-        <CardDescription>รายการข้อมูลที่ขอจากลูกค้าเมื่อกดเมนู &quot;ขอใบเสนอราคา&quot; ใน LINE OA</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <QuoteSettings key={JSON.stringify(card)} card={card} canEdit={canManage(user)} />
-      </CardContent>
-    </Card>
-  );
-}
-
 async function StagesSection() {
   const user = await getCurrentUser();
   const [stages, counts] = await Promise.all([listStages(), prisma.deal.groupBy({ by: ["stage"], _count: true })]);
@@ -199,22 +148,6 @@ async function StagesSection() {
           canEdit={canManage(user)}
           stages={stages.map((s) => ({ ...s, count: counts.find((c) => c.stage === s.id)?._count ?? 0 }))}
         />
-      </CardContent>
-    </Card>
-  );
-}
-
-async function QuickRepliesSection() {
-  const user = await getCurrentUser();
-  const replies = await listQuickReplies();
-  return (
-    <Card id="quick-replies" className="scroll-mt-24 gap-0 pb-0">
-      <CardHeader className="border-b pb-5">
-        <CardTitle>ข้อความสำเร็จรูป</CardTitle>
-        <CardDescription>กดปุ่ม ⚡ ในห้องแชทเพื่อแทรกข้อความที่ตอบบ่อย เช่น เลขบัญชี ค่าส่ง เวลาเปิดร้าน</CardDescription>
-      </CardHeader>
-      <CardContent className="px-0">
-        <QuickRepliesManager replies={replies} canEdit={canManage(user)} />
       </CardContent>
     </Card>
   );

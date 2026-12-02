@@ -53,7 +53,7 @@ async function loadLineStatus() {
     }),
     getMessageQuota(),
     // ข้อความที่ตอบฟรีด้วย reply token ในเดือนนี้ (เวลาไทย)
-    prisma.chatMessage.count({ where: { sentVia: "reply", sentAt: { gte: startOfMonthBangkok() } } }),
+    prisma.chatMessage.count({ where: { sentVia: { in: ["reply", "auto"] }, sentAt: { gte: startOfMonthBangkok() } } }),
   ]);
   return { hasClient: Boolean(client), bot, endpoint, last, count24h, failed, stuck, quota, freeReplies };
 }

@@ -1,4 +1,4 @@
-import { BarChart3, Handshake, LayoutDashboard, ListChecks, MessagesSquare, Settings, Truck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Handshake, LayoutDashboard, ListChecks, MessageSquareReply, MessagesSquare, Settings, Truck, Users, type LucideIcon } from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -18,6 +18,7 @@ export const NAV_MAIN: NavItem[] = [
   { href: "/deals", label: "ดีล / ใบเสนอราคา", icon: Handshake },
   { href: "/shipping", label: "ขนส่ง", icon: Truck },
   { href: "/reports", label: "รายงาน", icon: BarChart3 },
+  { href: "/replies", label: "ข้อความตอบกลับ", icon: MessageSquareReply },
 ];
 
 export const NAV_FOOTER: NavItem[] = [{ href: "/settings", label: "ตั้งค่า", icon: Settings }];
