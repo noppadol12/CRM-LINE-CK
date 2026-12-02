@@ -54,6 +54,8 @@ export default function RepliesPage() {
 }
 
 async function UsageSection() {
+  // ข้อมูลสด (เวลาปัจจุบัน + โควตาจาก LINE) — ต้องรันตอนมีคนเปิดหน้า ไม่ใช่ตอน build
+  await getCurrentUser();
   const [months, quota] = await Promise.all([replyUsage(6), getMessageQuota()]);
   return <UsageView months={months} quota={quota} started={replyQuotaStarted()} />;
 }
