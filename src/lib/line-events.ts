@@ -3,7 +3,8 @@ import type { webhook } from "@line/bot-sdk";
 import { Prisma } from "@/generated/prisma/client";
 import type { MessageType } from "@/generated/prisma/client";
 import { isBankPostback, isBankRequest } from "@/lib/bank-account";
-import { replyBankAccount } from "@/lib/bank-reply";
+import { autoReply, type AutoReplyKind } from "@/lib/bank-reply";
+import { isContactPostback, isContactRequest } from "@/lib/contact-card";
 import { fetchGroupSummary, fetchLineProfile, fetchMemberProfile } from "@/lib/line";
 import { REPLY_WINDOW_MS } from "@/lib/line-send";
 import { MEDIA_TYPES, saveMessageMedia } from "@/lib/media";
@@ -240,10 +241,8 @@ export async function processLineEvent(event: webhook.Event): Promise<string> {
       // ลูกค้ากดเมนู/ถามเลขบัญชี → ตอบอัตโนมัติทันที (ใช้ reply token นี้ไปเลย)
       // ทั้งแชทส่วนตัวและกลุ่ม (กลุ่มไม่มี Rich Menu — ตอบเมื่อพิมพ์ถามเท่านั้น)
       const freshToken = e.replyToken && !e.deliveryContext?.isRedelivery && Date.now() - sentAt.getTime() < REPLY_WINDOW_MS;
-      const autoReplied =
-        freshToken && type === "TEXT" && isBankRequest(text)
-          ? await replyBankAccount(customer.id, e.replyToken!, sentAt)
-          : false;
+      const kind: AutoReplyKind | null = type !== "TEXT" ? null : isBankRequest(text) ? "bank" : isContactRequest(text) ? "contact" : null;
+      const autoReplied = freshToken && kind ? await autoReply(kind, customer.id, e.replyToken!, sentAt) : false;
 
       // เก็บ reply token ไว้ตอบฟรี (เฉพาะ event สด ไม่ใช่ที่ LINE ส่งซ้ำ และใหม่กว่า token เดิม)
       if (e.replyToken && !e.deliveryContext?.isRedelivery && !autoReplied) {
@@ -277,15 +276,17 @@ export async function processLineEvent(event: webhook.Event): Promise<string> {
       return `message:${type}`;
     }
 
-    // ปุ่ม Rich Menu แบบ postback (data=bank-account หรือ action=bank-account)
+    // ปุ่ม Rich Menu แบบ postback (action=bank-account / action=contact)
     case "postback": {
       const e = event as webhook.PostbackEvent;
-      if (!isBankPostback(e.postback?.data)) return "skip: postback";
+      const data = e.postback?.data;
+      const kind: AutoReplyKind | null = isBankPostback(data) ? "bank" : isContactPostback(data) ? "contact" : null;
+      if (!kind) return "skip: postback";
       const at = new Date(e.timestamp);
       if (!e.replyToken || e.deliveryContext?.isRedelivery || Date.now() - at.getTime() >= REPLY_WINDOW_MS) return "skip: postback (token หมดอายุ)";
       const customer = await ensureConversation(src);
-      const ok = await replyBankAccount(customer.id, e.replyToken, at);
-      return ok ? "postback:bank-account" : "skip: bank-account";
+      const ok = await autoReply(kind, customer.id, e.replyToken, at);
+      return ok ? `postback:${kind}` : `skip: ${kind}`;
     }
 
     default:

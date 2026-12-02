@@ -21,7 +21,8 @@ import { DriveStorage } from "./drive-storage";
 import { DatabaseUsage } from "./database-usage";
 import { SenderSettings } from "./sender-settings";
 import { getSender } from "@/lib/sender";
-import { getBankAccount } from "@/lib/bank-reply";
+import { getBankAccount, getContactCard } from "@/lib/bank-reply";
+import { ContactSettings } from "./contact-settings";
 import { BankSettings } from "./bank-settings";
 import { TeamManager } from "./team-manager";
 import { StagesManager } from "./stages-manager";
@@ -52,6 +53,9 @@ export default function SettingsPage() {
           </Suspense>
           <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
             <BankSection />
+          </Suspense>
+          <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+            <ContactSection />
           </Suspense>
           <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
             <QuickRepliesSection />
@@ -142,6 +146,21 @@ async function BankSection() {
       </CardHeader>
       <CardContent>
         <BankSettings key={JSON.stringify(account)} account={account} canEdit={canManage(user)} />
+      </CardContent>
+    </Card>
+  );
+}
+
+async function ContactSection() {
+  const [user, card] = await Promise.all([getCurrentUser(), getContactCard()]);
+  return (
+    <Card id="contact" className="scroll-mt-24">
+      <CardHeader>
+        <CardTitle>ปุ่มโทรติดต่อ (ตอบอัตโนมัติใน LINE)</CardTitle>
+        <CardDescription>การ์ดที่ส่งให้ลูกค้าเมื่อกดเมนู &quot;ติดต่อฝ่ายขาย/วิศวกร&quot; ใน LINE OA</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ContactSettings key={JSON.stringify(card)} card={card} canEdit={canManage(user)} />
       </CardContent>
     </Card>
   );
