@@ -59,7 +59,13 @@ export function contactSummary(c: ContactCard) {
     .join("\n");
 }
 
-export function contactMessages(c: ContactCard): messagingApi.Message[] {
+/** ไอคอนมือถือ (public/line/mobile.png) — LINE ต้องการลิงก์รูป https เต็ม */
+export function mobileIconUrl() {
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return host ? `https://${host}/line/mobile.png` : null;
+}
+
+export function contactMessages(c: ContactCard, iconUrl: string | null = mobileIconUrl()): messagingApi.Message[] {
   const digits = onlyDigits(c.phone);
   const flex: messagingApi.FlexMessage = {
     type: "flex",
@@ -85,7 +91,11 @@ export function contactMessages(c: ContactCard): messagingApi.Message[] {
             justifyContent: "center",
             alignItems: "center",
             flex: 0,
-            contents: [{ type: "text", text: "☎", size: "lg", weight: "bold", color: GREEN, align: "center" }],
+            contents: [
+              iconUrl
+                ? { type: "image", url: iconUrl, size: "24px", aspectRatio: "1:1", aspectMode: "fit" }
+                : { type: "text", text: "📱", size: "lg", align: "center" },
+            ],
           },
           {
             type: "box",
