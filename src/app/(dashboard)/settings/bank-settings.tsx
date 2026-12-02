@@ -40,7 +40,7 @@ export function BankSettings({ account, canEdit }: { account: BankAccount; canEd
         <span className="text-sm">
           <span className="font-medium">ตอบเลขบัญชีอัตโนมัติ</span>
           <span className="block text-muted-foreground">
-            เมื่อลูกค้ากดเมนู &quot;{BANK_MENU_TEXT}&quot; หรือพิมพ์ถามเลขบัญชี — ส่งการ์ดบัญชีพร้อมปุ่มคัดลอก (ฟรี ไม่นับโควตา)
+            เมื่อลูกค้ากดเมนู &quot;{BANK_MENU_TEXT}&quot; หรือพิมพ์ถามเลขบัญชี ทั้งแชทส่วนตัวและกลุ่ม — ส่งการ์ดบัญชีพร้อมปุ่มคัดลอก (ฟรี ไม่นับโควตา)
           </span>
         </span>
       </label>

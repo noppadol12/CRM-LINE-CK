@@ -238,9 +238,10 @@ export async function processLineEvent(event: webhook.Event): Promise<string> {
       });
 
       // ลูกค้ากดเมนู/ถามเลขบัญชี → ตอบอัตโนมัติทันที (ใช้ reply token นี้ไปเลย)
+      // ทั้งแชทส่วนตัวและกลุ่ม (กลุ่มไม่มี Rich Menu — ตอบเมื่อพิมพ์ถามเท่านั้น)
       const freshToken = e.replyToken && !e.deliveryContext?.isRedelivery && Date.now() - sentAt.getTime() < REPLY_WINDOW_MS;
       const autoReplied =
-        freshToken && src.chatType === "user" && type === "TEXT" && isBankRequest(text)
+        freshToken && type === "TEXT" && isBankRequest(text)
           ? await replyBankAccount(customer.id, e.replyToken!, sentAt)
           : false;
 
@@ -279,7 +280,7 @@ export async function processLineEvent(event: webhook.Event): Promise<string> {
     // ปุ่ม Rich Menu แบบ postback (data=bank-account หรือ action=bank-account)
     case "postback": {
       const e = event as webhook.PostbackEvent;
-      if (src.chatType !== "user" || !isBankPostback(e.postback?.data)) return "skip: postback";
+      if (!isBankPostback(e.postback?.data)) return "skip: postback";
       const at = new Date(e.timestamp);
       if (!e.replyToken || e.deliveryContext?.isRedelivery || Date.now() - at.getTime() >= REPLY_WINDOW_MS) return "skip: postback (token หมดอายุ)";
       const customer = await ensureConversation(src);
