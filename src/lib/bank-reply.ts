@@ -3,6 +3,7 @@ import type { messagingApi } from "@line/bot-sdk";
 import { bankMessages, bankSummary, DEFAULT_BANK_ACCOUNT, type BankAccount } from "@/lib/bank-account";
 import { contactMessages, contactSummary, DEFAULT_CONTACT_CARD, type ContactCard } from "@/lib/contact-card";
 import { getLineClient } from "@/lib/line";
+import { DEFAULT_QUOTE_CARD, quoteMessages, quoteSummary, type QuoteCard } from "@/lib/quote-card";
 import { prisma } from "@/lib/prisma";
 import { getSetting } from "@/lib/settings";
 
@@ -30,15 +31,32 @@ export async function getContactCard(): Promise<ContactCard> {
   };
 }
 
+export async function getQuoteCard(): Promise<QuoteCard> {
+  const s = await getSetting<Partial<QuoteCard>>("quoteCard");
+  const keep = (k: Exclude<keyof QuoteCard, "enabled">) => (s?.[k] !== undefined ? String(s[k]).trim() : DEFAULT_QUOTE_CARD[k]);
+  return {
+    enabled: s?.enabled ?? DEFAULT_QUOTE_CARD.enabled,
+    title: s?.title?.trim() || DEFAULT_QUOTE_CARD.title,
+    intro: keep("intro"),
+    items: s?.items?.trim() || DEFAULT_QUOTE_CARD.items,
+    noteTitle: keep("noteTitle"),
+    noteText: keep("noteText"),
+  };
+}
+
 const COOLDOWN_MS = 60_000; // กดเมนูรัว ๆ ไม่ต้องส่งซ้ำ
 
-export type AutoReplyKind = "bank" | "contact";
+export type AutoReplyKind = "bank" | "contact" | "quote";
 
 async function build(kind: AutoReplyKind) {
   if (kind === "bank") {
     const a = await getBankAccount();
     const messages = bankMessages(a);
     return { enabled: a.enabled, messages, texts: [bankSummary(a), (messages[1] as { text: string }).text], preview: "ส่งเลขบัญชีโอนเงินอัตโนมัติ" };
+  }
+  if (kind === "quote") {
+    const q = await getQuoteCard();
+    return { enabled: q.enabled, messages: quoteMessages(q), texts: [quoteSummary(q)], preview: "ส่งรายการขอใบเสนอราคาอัตโนมัติ" };
   }
   const c = await getContactCard();
   return { enabled: c.enabled, messages: contactMessages(c), texts: [contactSummary(c)], preview: "ส่งปุ่มโทรติดต่ออัตโนมัติ" };

@@ -45,3 +45,26 @@ export async function saveContactCard(input: z.input<typeof ContactSchema>): Pro
   refresh();
   return { ok: true, message: "บันทึกปุ่มโทรติดต่อแล้ว" };
 }
+
+const QuoteSchema = z.object({
+  enabled: z.boolean(),
+  title: z.string().trim().min(1, "กรอกหัวข้อ").max(60),
+  intro: z.string().trim().max(120),
+  items: z
+    .string()
+    .trim()
+    .min(1, "ใส่รายการอย่างน้อย 1 ข้อ")
+    .max(1000)
+    .refine((v) => v.split("\n").filter((l) => l.trim()).length <= 8, "ใส่ได้ไม่เกิน 8 ข้อ"),
+  noteTitle: z.string().trim().max(80),
+  noteText: z.string().trim().max(200),
+});
+
+export async function saveQuoteCard(input: z.input<typeof QuoteSchema>): Promise<ActionResult> {
+  if (!(await requireManager())) return NO_PERMISSION;
+  const parsed = QuoteSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" };
+  await setSetting("quoteCard", parsed.data);
+  refresh();
+  return { ok: true, message: "บันทึกการ์ดขอใบเสนอราคาแล้ว" };
+}

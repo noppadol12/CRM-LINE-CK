@@ -21,7 +21,8 @@ import { DriveStorage } from "./drive-storage";
 import { DatabaseUsage } from "./database-usage";
 import { SenderSettings } from "./sender-settings";
 import { getSender } from "@/lib/sender";
-import { getBankAccount, getContactCard } from "@/lib/bank-reply";
+import { getBankAccount, getContactCard, getQuoteCard } from "@/lib/bank-reply";
+import { QuoteSettings } from "./quote-settings";
 import { ContactSettings } from "./contact-settings";
 import { BankSettings } from "./bank-settings";
 import { TeamManager } from "./team-manager";
@@ -56,6 +57,9 @@ export default function SettingsPage() {
           </Suspense>
           <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
             <ContactSection />
+          </Suspense>
+          <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+            <QuoteSection />
           </Suspense>
           <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
             <QuickRepliesSection />
@@ -161,6 +165,21 @@ async function ContactSection() {
       </CardHeader>
       <CardContent>
         <ContactSettings key={JSON.stringify(card)} card={card} canEdit={canManage(user)} />
+      </CardContent>
+    </Card>
+  );
+}
+
+async function QuoteSection() {
+  const [user, card] = await Promise.all([getCurrentUser(), getQuoteCard()]);
+  return (
+    <Card id="quote" className="scroll-mt-24">
+      <CardHeader>
+        <CardTitle>การ์ดขอใบเสนอราคา (ตอบอัตโนมัติใน LINE)</CardTitle>
+        <CardDescription>รายการข้อมูลที่ขอจากลูกค้าเมื่อกดเมนู &quot;ขอใบเสนอราคา&quot; ใน LINE OA</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <QuoteSettings key={JSON.stringify(card)} card={card} canEdit={canManage(user)} />
       </CardContent>
     </Card>
   );
