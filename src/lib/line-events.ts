@@ -2,7 +2,10 @@ import "server-only";
 import type { webhook } from "@line/bot-sdk";
 import { Prisma } from "@/generated/prisma/client";
 import type { MessageType } from "@/generated/prisma/client";
+import { isBankPostback, isBankRequest } from "@/lib/bank-account";
+import { replyBankAccount } from "@/lib/bank-reply";
 import { fetchGroupSummary, fetchLineProfile, fetchMemberProfile } from "@/lib/line";
+import { REPLY_WINDOW_MS } from "@/lib/line-send";
 import { MEDIA_TYPES, saveMessageMedia } from "@/lib/media";
 import { displayName } from "@/lib/format";
 import { sendPush } from "@/lib/push";
@@ -234,8 +237,15 @@ export async function processLineEvent(event: webhook.Event): Promise<string> {
         data: { lastMessageAt: sentAt, lastMessagePreview: preview.slice(0, 200) },
       });
 
+      // ลูกค้ากดเมนู/ถามเลขบัญชี → ตอบอัตโนมัติทันที (ใช้ reply token นี้ไปเลย)
+      const freshToken = e.replyToken && !e.deliveryContext?.isRedelivery && Date.now() - sentAt.getTime() < REPLY_WINDOW_MS;
+      const autoReplied =
+        freshToken && src.chatType === "user" && type === "TEXT" && isBankRequest(text)
+          ? await replyBankAccount(customer.id, e.replyToken!, sentAt)
+          : false;
+
       // เก็บ reply token ไว้ตอบฟรี (เฉพาะ event สด ไม่ใช่ที่ LINE ส่งซ้ำ และใหม่กว่า token เดิม)
-      if (e.replyToken && !e.deliveryContext?.isRedelivery) {
+      if (e.replyToken && !e.deliveryContext?.isRedelivery && !autoReplied) {
         await prisma.customer.updateMany({
           where: { id: customer.id, OR: [{ lastReplyTokenAt: null }, { lastReplyTokenAt: { lt: sentAt } }] },
           data: { lastReplyToken: e.replyToken, lastReplyTokenAt: sentAt },
@@ -264,6 +274,17 @@ export async function processLineEvent(event: webhook.Event): Promise<string> {
         return `message:${type}:${saved}`;
       }
       return `message:${type}`;
+    }
+
+    // ปุ่ม Rich Menu แบบ postback (data=bank-account หรือ action=bank-account)
+    case "postback": {
+      const e = event as webhook.PostbackEvent;
+      if (src.chatType !== "user" || !isBankPostback(e.postback?.data)) return "skip: postback";
+      const at = new Date(e.timestamp);
+      if (!e.replyToken || e.deliveryContext?.isRedelivery || Date.now() - at.getTime() >= REPLY_WINDOW_MS) return "skip: postback (token หมดอายุ)";
+      const customer = await ensureConversation(src);
+      const ok = await replyBankAccount(customer.id, e.replyToken, at);
+      return ok ? "postback:bank-account" : "skip: bank-account";
     }
 
     default:

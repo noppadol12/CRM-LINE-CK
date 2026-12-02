@@ -160,6 +160,11 @@ function BubbleBody({ m }: { m: BubbleMessage }) {
           <>
             {outbound && m.senderName && <span>{m.senderName} ·</span>}
             {timeFmt.format(m.sentAt)}
+            {outbound && m.sentVia === "auto" && (
+              <span className="text-primary" title="ระบบตอบอัตโนมัติด้วย Reply token — ไม่นับโควตาข้อความ">
+                · ตอบอัตโนมัติ
+              </span>
+            )}
             {outbound && m.sentVia === "reply" && (
               <span className="text-primary" title="ตอบด้วย Reply token — ไม่นับโควตาข้อความ">
                 · ฟรี
