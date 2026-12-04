@@ -68,3 +68,20 @@ export async function saveQuoteCard(input: z.input<typeof QuoteSchema>): Promise
   refresh();
   return { ok: true, message: "บันทึกการ์ดขอใบเสนอราคาแล้ว" };
 }
+
+const GreetingSchema = z.object({
+  enabled: z.boolean(),
+  title: z.string().trim().min(1, "กรอกหัวข้อ").max(160),
+  body: z.string().trim().max(400),
+  showQuote: z.boolean(),
+  showContact: z.boolean(),
+});
+
+export async function saveGreetingCard(input: z.input<typeof GreetingSchema>): Promise<ActionResult> {
+  if (!(await requireManager())) return NO_PERMISSION;
+  const parsed = GreetingSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" };
+  await setSetting("greetingCard", parsed.data);
+  refresh();
+  return { ok: true, message: "บันทึกข้อความต้อนรับแล้ว" };
+}

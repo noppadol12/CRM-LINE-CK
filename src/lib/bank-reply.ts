@@ -2,6 +2,14 @@ import "server-only";
 import type { messagingApi } from "@line/bot-sdk";
 import { bankMessages, bankSummary, DEFAULT_BANK_ACCOUNT, type BankAccount } from "@/lib/bank-account";
 import { contactMessages, contactSummary, DEFAULT_CONTACT_CARD, type ContactCard } from "@/lib/contact-card";
+import {
+  DEFAULT_GREETING_CARD,
+  GREETING_ACTIVE_CHAT_MS,
+  GREETING_COOLDOWN_MS,
+  greetingMessages,
+  greetingSummary,
+  type GreetingCard,
+} from "@/lib/greeting-card";
 import { getLineClient } from "@/lib/line";
 import { DEFAULT_QUOTE_CARD, quoteMessages, quoteSummary, type QuoteCard } from "@/lib/quote-card";
 import { prisma } from "@/lib/prisma";
@@ -44,15 +52,30 @@ export async function getQuoteCard(): Promise<QuoteCard> {
   };
 }
 
+export async function getGreetingCard(): Promise<GreetingCard> {
+  const s = await getSetting<Partial<GreetingCard>>("greetingCard");
+  return {
+    enabled: s?.enabled ?? DEFAULT_GREETING_CARD.enabled,
+    title: s?.title?.trim() || DEFAULT_GREETING_CARD.title,
+    body: s?.body !== undefined ? s.body.trim() : DEFAULT_GREETING_CARD.body,
+    showQuote: s?.showQuote ?? DEFAULT_GREETING_CARD.showQuote,
+    showContact: s?.showContact ?? DEFAULT_GREETING_CARD.showContact,
+  };
+}
+
 const COOLDOWN_MS = 60_000; // กดเมนูรัว ๆ ไม่ต้องส่งซ้ำ
 
-export type AutoReplyKind = "bank" | "contact" | "quote";
+export type AutoReplyKind = "bank" | "contact" | "quote" | "greeting";
 
 async function build(kind: AutoReplyKind) {
   if (kind === "bank") {
     const a = await getBankAccount();
     const messages = bankMessages(a);
     return { enabled: a.enabled, messages, texts: [bankSummary(a), (messages[1] as { text: string }).text], preview: "ส่งเลขบัญชีโอนเงินอัตโนมัติ" };
+  }
+  if (kind === "greeting") {
+    const g = await getGreetingCard();
+    return { enabled: g.enabled, messages: greetingMessages(g), texts: [greetingSummary(g)], preview: "ส่งข้อความต้อนรับอัตโนมัติ" };
   }
   if (kind === "quote") {
     const q = await getQuoteCard();
@@ -79,11 +102,20 @@ export async function autoReply(kind: AutoReplyKind, customerId: string, replyTo
       direction: "OUTBOUND",
       sentVia: "auto",
       text: { startsWith: firstLine },
-      sentAt: { gte: new Date(at.getTime() - COOLDOWN_MS) },
+      sentAt: { gte: new Date(at.getTime() - (kind === "greeting" ? GREETING_COOLDOWN_MS : COOLDOWN_MS)) },
     },
     select: { id: true },
   });
   if (recent) return false;
+
+  // ทักทาย: แอดมินกำลังคุยกับลูกค้าอยู่ (ตอบภายใน 30 นาที) → ไม่ต้องส่งการ์ดต้อนรับ
+  if (kind === "greeting") {
+    const active = await prisma.chatMessage.findFirst({
+      where: { customerId, direction: "OUTBOUND", sentVia: { not: "auto" }, sentAt: { gte: new Date(at.getTime() - GREETING_ACTIVE_CHAT_MS) } },
+      select: { id: true },
+    });
+    if (active) return false;
+  }
 
   let ids: (string | null)[] = [];
   try {

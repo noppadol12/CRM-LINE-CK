@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Landmark, Phone, FileText } from "lucide-react";
+import { FileText, Hand, Landmark, Phone } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SectionCard, UsageView } from "./usage-view";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentUser } from "@/lib/auth";
-import { getBankAccount, getContactCard, getQuoteCard } from "@/lib/bank-reply";
+import { getBankAccount, getContactCard, getGreetingCard, getQuoteCard } from "@/lib/bank-reply";
 import { getMessageQuota } from "@/lib/line-send";
 import { canManage } from "@/lib/permissions";
 import { listQuickReplies } from "@/lib/quick-replies";
 import { replyQuotaStarted, replyUsage } from "@/lib/reply-usage";
 import { BankSettings } from "./bank-settings";
 import { ContactSettings } from "./contact-settings";
+import { GreetingSettings } from "./greeting-settings";
 import { QuickRepliesManager } from "./quick-replies-manager";
 import { QuoteSettings } from "./quote-settings";
 
@@ -32,7 +33,10 @@ export default function RepliesPage() {
             <h2 className="text-lg font-semibold tracking-tight">ตอบอัตโนมัติใน LINE</h2>
             <p className="text-sm text-muted-foreground">ระบบส่งการ์ดให้ทันทีเมื่อลูกค้ากด Rich Menu หรือพิมพ์ถาม — ทั้งแชทส่วนตัวและกลุ่ม</p>
           </div>
-          <div className="grid gap-6 xl:grid-cols-3">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+              <GreetingSection />
+            </Suspense>
             <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
               <BankSection />
             </Suspense>
@@ -58,6 +62,15 @@ async function UsageSection() {
   await getCurrentUser();
   const [months, quota] = await Promise.all([replyUsage(6), getMessageQuota()]);
   return <UsageView months={months} quota={quota} started={replyQuotaStarted()} />;
+}
+
+async function GreetingSection() {
+  const [user, card] = await Promise.all([getCurrentUser(), getGreetingCard()]);
+  return (
+    <SectionCard id="greeting" icon={Hand} tone="#0E9F6E" title="ข้อความต้อนรับ" description="ตอบเมื่อลูกค้าทักทาย + ปุ่มเลือกเรื่อง" enabled={card.enabled}>
+      <GreetingSettings key={JSON.stringify(card)} card={card} canEdit={canManage(user)} />
+    </SectionCard>
+  );
 }
 
 async function BankSection() {
