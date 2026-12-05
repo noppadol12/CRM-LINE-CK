@@ -265,11 +265,13 @@ export async function processLineEvent(event: webhook.Event): Promise<string> {
           select: { fullName: true, lineName: true, lineUserId: true },
         });
         if (c) {
+          const badge = await prisma.customer.count({ where: { unreadCount: { gt: 0 }, deletedAt: null } });
           await sendPush({
             title: displayName(c),
             body: preview.slice(0, 120),
             url: `/chats?c=${customer.id}`,
             tag: `chat-${customer.id}`,
+            badge,
           });
         }
       }

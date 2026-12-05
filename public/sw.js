@@ -10,6 +10,13 @@ self.addEventListener("push", (event) => {
     data = { title: "CK CRM", body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "CK CRM";
+  // ตัวเลขแชทที่ยังไม่ได้อ่านบนไอคอนแอป (iPhone หน้าจอโฮม / Android / คอม)
+  if (typeof data.badge === "number" && self.navigator && "setAppBadge" in self.navigator) {
+    try {
+      if (data.badge > 0) self.navigator.setAppBadge(data.badge).catch(() => {});
+      else self.navigator.clearAppBadge().catch(() => {});
+    } catch {}
+  }
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "มีข้อความใหม่",

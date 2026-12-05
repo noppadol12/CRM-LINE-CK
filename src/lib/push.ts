@@ -34,7 +34,7 @@ export async function getVapidKeys() {
   return cached;
 }
 
-export type PushPayload = { title: string; body: string; url: string; tag?: string };
+export type PushPayload = { title: string; body: string; url: string; tag?: string; /** ตัวเลขบนไอคอนแอป */ badge?: number };
 
 /** ส่งแจ้งเตือนถึงผู้ใช้ที่ระบุ (หรือทุกคนที่ใช้งานอยู่) — ไม่ throw */
 export async function sendPush(payload: PushPayload, opts: { userIds?: string[] } = {}) {

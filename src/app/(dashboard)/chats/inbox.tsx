@@ -18,7 +18,7 @@ import { CustomerPanel } from "./customer-panel";
 export async function Inbox({ searchParams }: { searchParams: PageProps<"/chats">["searchParams"] }) {
   const user = await getCurrentUser();
   const params = parseInboxParams(await searchParams);
-  const [conversations, thread, tags, deals, owners, quickReplies, shipments, tasks] = await Promise.all([
+  const [conversations, thread, tags, deals, owners, quickReplies, shipments, tasks, unreadTotal] = await Promise.all([
     listConversations({ ...params, userId: user.id }),
     params.selectedId ? getThread(params.selectedId, params.limit) : null,
     listTags(),
@@ -27,6 +27,7 @@ export async function Inbox({ searchParams }: { searchParams: PageProps<"/chats"
     params.selectedId ? listQuickReplies() : [],
     params.selectedId ? customerShipments(params.selectedId, 3) : [],
     params.selectedId ? listTasks({ customerId: params.selectedId, take: 5 }).then((r) => r.open) : [],
+    prisma.customer.count({ where: { unreadCount: { gt: 0 }, deletedAt: null } }),
   ]);
   const isFavorite = params.selectedId
     ? Boolean(await prisma.favoriteCustomer.findUnique({ where: { userId_customerId: { userId: user.id, customerId: params.selectedId } }, select: { userId: true } }))
@@ -51,6 +52,7 @@ export async function Inbox({ searchParams }: { searchParams: PageProps<"/chats"
           conversations={conversations}
           selectedId={params.selectedId}
           tags={tags.map((t) => ({ id: t.id, name: t.name, color: t.color, count: t._count.customers }))}
+          initialUnread={unreadTotal}
         />
       </aside>
 

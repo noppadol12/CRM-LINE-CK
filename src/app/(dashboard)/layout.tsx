@@ -5,6 +5,7 @@ import { ReminderHeartbeat } from "@/components/tasks/reminder-heartbeat";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { TasksBadge, UnreadBadge } from "@/components/layout/unread-badge";
 import { Suspense } from "react";
+import { UnreadWatcher } from "@/components/layout/unread-watcher";
 
 export default function DashboardLayout({ children }: LayoutProps<"/">) {
   return (
@@ -19,6 +20,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <ReminderHeartbeat />
+        <Suspense fallback={null}>
+          <UnreadWatcher />
+        </Suspense>
         <BottomNav
           unreadBadge={
             <Suspense>
